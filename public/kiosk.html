@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Impianto Fotovoltaico - Display Pubblico</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-1: #0a1f16;
+      --bg-2: #06120d;
+      --green: #10b981;
+      --green-bright: #34d399;
+      --amber: #fbbf24;
+      --text: #ffffff;
+      --text-dim: #9fb3ab;
+      --card: rgba(255, 255, 255, 0.04);
+      --card-border: rgba(255, 255, 255, 0.08);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 0%, #0f3025 0%, var(--bg-1) 45%, var(--bg-2) 100%);
+      font-family: 'Inter', system-ui, sans-serif;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.cursor-hidden { cursor: none; }
+
+    .kiosk {
+      width: 100vw; height: 100vh;
+      display: flex; flex-direction: column;
+      padding: 2.2vh 2.4vw;
+      gap: 2vh;
+    }
+
+    /* ---------- Header ---------- */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 2vw;
+    }
+    .brand { display: flex; align-items: center; gap: 1.6vw; }
+    .logo {
+      display: flex; flex-direction: column; line-height: 1.02;
+      padding: 0.6vh 1.1vw;
+      border-radius: 0.9vw;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--card-border);
+    }
+    .logo .brand-mark { font-weight: 900; font-size: 1.7vw; letter-spacing: -0.02em; }
+    .logo .brand-sub { font-weight: 500; font-size: 0.82vw; color: var(--text-dim); letter-spacing: 0.14em; text-transform: uppercase; }
+    .logo.solari .brand-mark { color: var(--green-bright); }
+    .logo.solari .brand-mark span { color: #fff; }
+
+    .title-block { text-align: center; flex: 1; }
+    .title-block h1 { font-size: 2.4vw; font-weight: 800; letter-spacing: -0.02em; }
+    .title-block h1 .accent { color: var(--green-bright); }
+    .title-block p { font-size: 1.05vw; font-weight: 500; color: var(--text-dim); margin-top: 0.3vh; }
+
+    .status {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 0.6vh;
+      min-width: 12vw;
+    }
+    .live {
+      display: inline-flex; align-items: center; gap: 0.5vw;
+      font-size: 0.95vw; font-weight: 700; letter-spacing: 0.12em;
+      padding: 0.5vh 1vw; border-radius: 999px;
+      background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35);
+      color: var(--green-bright);
+    }
+    .live .dot {
+      width: 0.7vw; height: 0.7vw; border-radius: 50%; background: var(--green-bright);
+      animation: pulse 2s infinite;
+    }
+    .live.offline { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    .live.offline .dot { background: #fca5a5; animation: none; }
+    .clock { font-size: 1.5vw; font-weight: 700; font-variant-numeric: tabular-nums; }
+    @keyframes pulse { 0%,100%{ opacity:1; transform: scale(1);} 50%{ opacity:0.35; transform: scale(0.85);} }
+
+    /* ---------- Hero cards ---------- */
+    .hero {
+      flex: 1;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 2vw;
+      min-height: 0;
+    }
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 1.6vw;
+      padding: 3vh 1.8vw;
+      display: flex; flex-direction: column; justify-content: center;
+      overflow: hidden;
+    }
+    .card::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(16,185,129,0.16), transparent 70%);
+      pointer-events: none;
+    }
+    .card .label {
+      display: flex; align-items: center; gap: 0.8vw;
+      font-size: 1.35vw; font-weight: 600; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .card .icon {
+      width: 3vw; height: 3vw; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 0.8vw; background: rgba(16,185,129,0.14);
+      color: var(--green-bright);
+    }
+    .card .icon svg { width: 1.9vw; height: 1.9vw; }
+    .card .value {
+      font-weight: 900; letter-spacing: -0.03em; line-height: 1;
+      font-size: 6.8vw; color: #fff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      margin-top: 1.5vh;
+      display: flex; align-items: baseline; gap: 0.6vw;
+    }
+    .card .value .unit { font-size: 2.2vw; font-weight: 700; color: var(--green-bright); }
+    .card .sub { margin-top: 1.5vh; font-size: 1.25vw; font-weight: 500; color: var(--text-dim); }
+
+    .card.power .value { color: var(--green-bright); }
+    .card.total .value { color: #fff; }
+
+    /* progress bar for power */
+    .bar { margin-top: 2vh; height: 1.1vh; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .bar > span { display: block; height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), var(--green-bright)); transition: width 1s ease; }
+
+    /* trees */
+    .trees { margin-top: 1.6vh; display: flex; flex-wrap: wrap; gap: 0.35vw; align-items: center; max-height: 9vh; overflow: hidden; }
+    .trees .tree { font-size: 2vw; line-height: 1; }
+    .trees .more { font-size: 1.35vw; font-weight: 700; color: var(--green-bright); align-self: center; }
+
+    /* ---------- Footer strip ---------- */
+    .strip {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 1.4vw;
+    }
+    .mini {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 1vw; padding: 1.6vh 1.4vw;
+      display: flex; flex-direction: column; gap: 0.5vh;
+    }
+    .mini .m-label { font-size: 0.95vw; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+    .mini .m-value { font-size: 2.4vw; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .mini .m-value .u { font-size: 1.1vw; font-weight: 600; color: var(--text-dim); }
+
+    footer {
+      display: flex; align-items: center; justify-content: center; gap: 0.6vw;
+      font-size: 0.95vw; color: var(--text-dim);
+    }
+    footer .sep { opacity: 0.4; }
+
+    /* ---------- Overlay video/foto ---------- */
+    #kiosk-overlay {
+      position: fixed;
+      top: 10vh; left: 10vw;
+      width: 80vw; height: 80vh;
+      background: radial-gradient(circle at 20% 0%, #0f3025 0%, var(--bg-1) 45%, var(--bg-2) 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 2vw;
+      box-shadow: 0 2vw 5vw rgba(0,0,0,0.6);
+      z-index: 9999;
+      display: none; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    #kiosk-overlay.active { display: flex; }
+    #kiosk-overlay video, #kiosk-overlay img {
+      max-width: 100%; max-height: 100%;
+      object-fit: contain;
+      border-radius: 1.2vw;
+    }
+    #overlay-progress {
+      position: absolute; bottom: 2vh; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 0.8vw;
+      z-index: 10000;
+    }
+    #overlay-progress .dot {
+      width: 0.9vw; height: 0.9vw; border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      transition: background 0.3s;
+    }
+    #overlay-progress .dot.active { background: #fff; }
+
+    /* FASCIA SCORREVOLE INFORMAZIONI (TICKER) */
+    .ticker-wrap {
+      width: 100%;
+      background: rgba(6, 18, 13, 0.92);
+      backdrop-filter: blur(8px);
+      border-radius: 0.8vw;
+      overflow: hidden;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .ticker {
+      display: inline-block;
+      padding-left: 100%;
+      animation: ticker 35s linear infinite;
+    }
+    .ticker-item {
+      display: inline-block;
+      padding: 0.8vh 2vw;
+      font-size: 1.1vw;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .ticker-item span { color: #34d399; font-weight: 800; }
+    @keyframes ticker {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-100%, 0, 0); }
+    }
+
+    /* Pulsante per avviare l'overlay su TV/touch senza tastiera */
+    #overlay-trigger {
+      position: fixed;
+      bottom: 2vh; right: 2vw;
+      width: 3.2vw; height: 3.2vw; min-width: 44px; min-height: 44px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.7);
+      font-size: 1.4vw;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      z-index: 100;
+      transition: background 0.2s, color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #overlay-trigger:hover, #overlay-trigger:active {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="kiosk">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="logo solari">
+          <span class="brand-mark">Percorsi<span> Solari</span></span>
+          <span class="brand-sub">Energia</span>
+        </div>
+      </div>
+      <div class="title-block">
+        <h1><span id="k-plant-name">Impianto Fotovoltaico</span> <span class="accent" id="k-plant-kwp">215 kWp</span></h1>
+        <p>Produzione Energia Rinnovabile &middot; Monitoraggio in tempo reale</p>
+      </div>
+      <div class="status">
+        <span class="live" id="live"><span class="dot"></span><span id="live-text">LIVE</span></span>
+        <span class="clock" id="clock">--:--</span>
+      </div>
+    </header>
+
+    <!-- Hero cards -->
+    <div class="hero">
+      <div class="card power">
+        <div class="label">
+          <span class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          </span>
+          Potenza Istantanea
+        </div>
+        <div class="value"><span id="v-power">0</span><span class="unit">kW</span></div>
+        <div class="bar"><span id="power-bar"></span></div>
+        <div class="sub" id="power-pct">0% di -- kWp</div>
+      </div>
+
+      <div class="card total">
+        <div class="label">
+          <span class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+          </span>
+          Energia Totale Prodotta
+        </div>
+        <div class="value"><span id="v-total">0</span><span class="unit">MWh</span></div>
+        <div class="sub" id="today-sub">Oggi: 0 kWh</div>
+      </div>
+
+      <div class="card co2">
+        <div class="label">
+          <span class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3c-6 0-10 3-10 9 0 3 2 5 5 5 5 0 5-8 5-14z"/><path d="M11 21c0-5 2-8 6-10"/></svg>
+          </span>
+          CO&#8322; Evitata
+        </div>
+        <div class="value"><span id="v-co2">0</span><span class="unit">ton</span></div>
+        <div class="trees" id="trees"></div>
+        <div class="sub" id="trees-sub">equivalenti a 0 alberi</div>
+      </div>
+    </div>
+
+    <!-- Mini strip -->
+    <div class="strip">
+      <div class="mini">
+        <span class="m-label">Energia Oggi</span>
+        <span class="m-value"><span id="m-today">0</span> <span class="u">kWh</span></span>
+      </div>
+      <div class="mini">
+        <span class="m-label">Energia Anno</span>
+        <span class="m-value"><span id="m-year">0</span> <span class="u">MWh</span></span>
+      </div>
+      <div class="mini">
+        <span class="m-label">Inverter Attivi</span>
+        <span class="m-value"><span id="m-inv">0</span></span>
+      </div>
+      <div class="mini">
+        <span class="m-label">Ultimo Aggiornamento</span>
+        <span class="m-value" style="font-size:1.7vw"><span id="m-update">--:--:--</span></span>
+      </div>
+    </div>
+
+    <!-- STRISCIA SCORREVOLE INFORMAZIONI (TICKER) -->
+    <div class="ticker-wrap">
+      <div class="ticker">
+        <div class="ticker-item">☀️ <span id="t-plant">Impianto Fotovoltaico</span></div>
+        <div class="ticker-item">🌱 Produzione pulita ed eco-sostenibile a zero emissioni</div>
+        <div class="ticker-item">⚡ Potenza Nominale Installata: <span id="t-kwp">215 kWp</span></div>
+        <div class="ticker-item">🔄 Sviluppato e Monitorato da <span>Percorsi Solari</span></div>
+      </div>
+    </div>
+
+    <footer>
+      <span>Percorsi Solari</span><span class="sep">&bull;</span>
+      <span>Dashboard Energetica</span>
+    </footer>
+  </div>
+
+  <!-- Pulsante tattile per avviare l'overlay -->
+  <button id="overlay-trigger" title="Avvia video/foto" onclick="showOverlay()">&#9654;</button>
+
+  <!-- Overlay pubblicitario: video + foto -->
+  <div id="kiosk-overlay">
+    <video id="overlay-video" autoplay playsinline muted></video>
+    <img id="overlay-image" alt="" style="display:none">
+    <div id="overlay-progress"></div>
+  </div>
+
+  <script>
+    // ---- Configurazione ----
+    let PLANT_CAPACITY_KW = 215;
+    fetch('/api/config').then(r => r.json()).then(cfg => {
+      if (cfg.capacityKwp) PLANT_CAPACITY_KW = cfg.capacityKwp;
+      const name = cfg.plantName || 'Impianto Fotovoltaico';
+      document.getElementById('k-plant-name').textContent = name;
+      document.getElementById('t-plant').textContent = name;
+      document.getElementById('k-plant-kwp').textContent = PLANT_CAPACITY_KW + ' kWp';
+      document.getElementById('t-kwp').textContent = PLANT_CAPACITY_KW + ' kWp';
+    }).catch(() => {});
+    const CO2_FACTOR = 0.4;        // kg CO2 evitati per kWh (mix rete IT)
+    const CO2_PER_TREE = 22;       // kg CO2 assorbiti da un albero all'anno
+    const MAX_TREE_ICONS = 24;
+    const REFRESH_MS = 60000;
+
+    // ---- Overlay pubblicitario ----
+    const KIOSK_VIDEO = '';
+    const KIOSK_PHOTOS = [];
+    const OVERLAY_INTERVAL_MS = 5 * 60 * 1000; // pausa di 5 min tra video/foto
+    const PHOTO_DURATION_MS = 5000;            // 5 sec per foto
+
+    let overlayCycle = 1; // 1 = video, 2 = foto, 3 = video, ...
+    let overlayTimer;
+    let photoTimer;
+    let currentVideoBlob = null;
+    let currentPhotoBlob = null;
+    const CACHE_NAME = 'kiosk-media-v1';
+    const mediaPromises = new Map();
+
+    const $ = (id) => document.getElementById(id);
+
+    // ---- Cache media sul device (Cache API + blob URL) ----
+    async function fetchAndCache(url) {
+      if (mediaPromises.has(url)) return mediaPromises.get(url);
+      const p = (async () => {
+        try {
+          const response = await fetch(url, { cache: 'no-cache' });
+          if (response.ok && 'caches' in window) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(new Request(url), response.clone());
+          }
+          return response;
+        } catch (e) {
+          console.error('fetch media', url, e);
+          throw e;
+        } finally {
+          mediaPromises.delete(url);
+        }
+      })();
+      mediaPromises.set(url, p);
+      return p;
+    }
+
+    async function getBlobUrl(url) {
+      if (!('caches' in window)) {
+        try {
+          const response = await fetch(url, { cache: 'no-cache' });
+          if (!response.ok) return null;
+          return URL.createObjectURL(await response.blob());
+        } catch (e) { return null; }
+      }
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        let response = await cache.match(new Request(url));
+        if (!response) response = await fetchAndCache(url);
+        if (!response || !response.ok) return null;
+        return URL.createObjectURL(await response.blob());
+      } catch (e) {
+        console.error('getBlobUrl', url, e);
+        return null;
+      }
+    }
+
+    async function preloadMedia() {
+      if (!('caches' in window)) return;
+      const urls = [KIOSK_VIDEO, ...KIOSK_PHOTOS].filter(Boolean);
+      await Promise.all(urls.map(url => fetchAndCache(url).catch(() => {})));
+    }
+
+    async function cacheResponse(url, response) {
+      if (!('caches' in window) || !response) return;
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(new Request(url), response.clone());
+      } catch (e) { console.error('cacheResponse', e); }
+    }
+
+    async function getCachedJson(url) {
+      if (!('caches' in window)) return null;
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        const response = await cache.match(new Request(url));
+        if (!response) return null;
+        return await response.json();
+      } catch (e) { return null; }
+    }
+
+    // ---- Formatting ----
+    const fmt = (v, d) => v.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    // ---- Count-up animation ----
+    const lastVals = {};
+    function animateNumber(id, target, decimals) {
+      const el = $(id);
+      const start = lastVals[id] || 0;
+      lastVals[id] = target;
+      const dur = 900; const t0 = performance.now();
+      function step(now) {
+        const p = Math.min((now - t0) / dur, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = start + (target - start) * eased;
+        el.textContent = fmt(val, decimals);
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // ---- Hero value: auto-fit font so number + unit never clip ----
+    const MAX_HERO_VW = 6.8;
+    function setHero(id, target, decimals) {
+      const numEl = $(id);
+      const valueEl = numEl.closest('.value');
+      // Render the final (widest) value, then shrink until it fits the card.
+      numEl.textContent = fmt(target, decimals);
+      let size = MAX_HERO_VW;
+      valueEl.style.fontSize = size + 'vw';
+      while (valueEl.scrollWidth > valueEl.clientWidth && size > 2.5) {
+        size -= 0.2;
+        valueEl.style.fontSize = size.toFixed(2) + 'vw';
+      }
+      animateNumber(id, target, decimals);
+    }
+
+    function setLive(ok, label) {
+      const el = $('live');
+      el.classList.toggle('offline', !ok);
+      $('live-text').textContent = label || (ok ? 'LIVE' : 'OFFLINE');
+    }
+
+    function renderTrees(n) {
+      const wrap = $('trees');
+      wrap.innerHTML = '';
+      const count = Math.min(n, MAX_TREE_ICONS);
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement('span');
+        s.className = 'tree'; s.textContent = '\uD83C\uDF33';
+        wrap.appendChild(s);
+      }
+      if (n > MAX_TREE_ICONS) {
+        const m = document.createElement('span');
+        m.className = 'more'; m.textContent = '+' + (n - MAX_TREE_ICONS).toLocaleString('it-IT');
+        wrap.appendChild(m);
+      }
+    }
+
+    async function loadRealtime() {
+      let data = null;
+      try {
+        const res = await fetch('/api/realtime');
+        if (!res.ok) throw new Error('http');
+        const cloneForCache = res.clone();
+        data = await res.json();
+        if (data.success && Array.isArray(data.result)) {
+          await cacheResponse('/api/realtime', cloneForCache).catch(() => {});
+        }
+      } catch (e) {
+        data = await getCachedJson('/api/realtime');
+      }
+      if (!data || !data.success || !Array.isArray(data.result)) {
+        setLive(false);
+        return;
+      }
+
+      const inv = data.result;
+      let power = 0, today = 0, total = 0, active = 0;
+      inv.forEach(i => {
+        const p = parseFloat(i.acpower) || 0;
+        power += p;
+        today += parseFloat(i.yieldtoday) || 0;
+        total += parseFloat(i.yieldtotal) || 0;
+        if (p > 0) active++;
+      });
+
+      const kw = power / 1000;
+      const totalMWh = total / 1000;
+      const co2Ton = total * CO2_FACTOR / 1000;
+      const trees = Math.round(total * CO2_FACTOR / CO2_PER_TREE);
+      const pct = Math.min(100, (kw / PLANT_CAPACITY_KW) * 100);
+
+      setHero('v-power', kw, 1);
+      setHero('v-total', totalMWh, 1);
+      setHero('v-co2', co2Ton, 1);
+      animateNumber('m-today', today, 1);
+
+      $('power-bar').style.width = pct + '%';
+      $('power-pct').textContent = pct.toFixed(0) + '% di ' + PLANT_CAPACITY_KW + ' kWp';
+      $('today-sub').textContent = 'Oggi: ' + today.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' kWh';
+      $('m-inv').textContent = active + ' / ' + inv.length;
+      renderTrees(trees);
+      $('trees-sub').textContent = 'equivalenti a ' + trees.toLocaleString('it-IT') + ' alberi/anno';
+
+      const tsStr = data.cachedTs || data.dataTs;
+      const tooOld = tsStr && (Date.now() - new Date(tsStr).getTime()) > 15 * 60 * 1000;
+      const notLive = data.cached === true || data.stale === true || !!tooOld;
+      const ts = tsStr ? new Date(tsStr) : new Date();
+      $('m-update').textContent = notLive
+        ? ts.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : ts.toLocaleTimeString('it-IT');
+      setLive(!notLive, notLive ? 'DATI IN CACHE' : null);
+    }
+
+    async function loadYear() {
+      try {
+        const res = await fetch('/api/history/year?year=' + new Date().getFullYear());
+        const data = await res.json();
+        if (typeof data.totalYield === 'number') {
+          animateNumber('m-year', data.totalYield / 1000, 1);
+        }
+      } catch (e) { /* non bloccante */ }
+    }
+
+    function tickClock() {
+      $('clock').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // ---- Auto-hide cursor + fullscreen toggle ----
+    let cursorTimer;
+    function armCursor() {
+      document.body.classList.remove('cursor-hidden');
+      clearTimeout(cursorTimer);
+      cursorTimer = setTimeout(() => document.body.classList.add('cursor-hidden'), 4000);
+    }
+    document.addEventListener('mousemove', armCursor);
+    document.addEventListener('dblclick', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // ---- Overlay pubblicitario ----
+    function updateOverlayDots(total, active) {
+      const wrap = $('overlay-progress');
+      wrap.innerHTML = '';
+      for (let i = 0; i < total; i++) {
+        const d = document.createElement('span');
+        d.className = 'dot' + (i === active ? ' active' : '');
+        wrap.appendChild(d);
+      }
+    }
+
+    function doHideOverlay() {
+      $('kiosk-overlay').classList.remove('active');
+      const video = $('overlay-video');
+      video.pause();
+      video.src = '';
+      video.onended = null;
+      video.onerror = null;
+      clearTimeout(photoTimer);
+      if (currentVideoBlob) { URL.revokeObjectURL(currentVideoBlob); currentVideoBlob = null; }
+      if (currentPhotoBlob) { URL.revokeObjectURL(currentPhotoBlob); currentPhotoBlob = null; }
+    }
+
+    function scheduleOverlay() {
+      clearTimeout(overlayTimer);
+      overlayTimer = setTimeout(showOverlay, OVERLAY_INTERVAL_MS);
+    }
+
+    function hideOverlay() {
+      doHideOverlay();
+      preloadMedia();
+      scheduleOverlay();
+    }
+
+    async function startPhotos() {
+      const overlay = $('kiosk-overlay');
+      const video = $('overlay-video');
+      const img = $('overlay-image');
+      video.style.display = 'none';
+      img.style.display = 'block';
+      let idx = 0;
+      clearTimeout(photoTimer);
+
+      async function next() {
+        if (idx >= KIOSK_PHOTOS.length) {
+          hideOverlay();
+          return;
+        }
+        const blobUrl = await getBlobUrl(KIOSK_PHOTOS[idx]);
+        if (!blobUrl) { hideOverlay(); return; }
+        if (currentPhotoBlob) URL.revokeObjectURL(currentPhotoBlob);
+        currentPhotoBlob = blobUrl;
+        if (idx === 0) overlay.classList.add('active');
+        img.src = blobUrl;
+        updateOverlayDots(KIOSK_PHOTOS.length, idx);
+        idx++;
+        photoTimer = setTimeout(next, PHOTO_DURATION_MS);
+      }
+
+      if (KIOSK_PHOTOS.length === 0) {
+        hideOverlay();
+        return;
+      }
+      next();
+    }
+
+    async function playVideo() {
+      const blobUrl = await getBlobUrl(KIOSK_VIDEO);
+      if (!blobUrl) { hideOverlay(); return; }
+      if (currentVideoBlob) URL.revokeObjectURL(currentVideoBlob);
+      currentVideoBlob = blobUrl;
+
+      const overlay = $('kiosk-overlay');
+      const video = $('overlay-video');
+      const img = $('overlay-image');
+      overlay.classList.add('active');
+      img.style.display = 'none';
+      video.style.display = 'block';
+      video.src = blobUrl;
+      video.currentTime = 0;
+      video.play().catch((e) => { console.error('play fallito', e); hideOverlay(); });
+      video.onended = () => hideOverlay();
+      video.onerror = () => hideOverlay();
+    }
+
+    async function showOverlay() {
+      if (KIOSK_PHOTOS.length === 0 && !KIOSK_VIDEO) return;
+      clearTimeout(overlayTimer);
+      doHideOverlay();
+      if (overlayCycle % 2 === 1) {
+        if (!KIOSK_VIDEO) await startPhotos();
+        else await playVideo();
+      } else {
+        if (KIOSK_PHOTOS.length === 0) hideOverlay();
+        else await startPhotos();
+      }
+      overlayCycle++;
+    }
+
+    // ---- Init ----
+    tickClock();
+    setInterval(tickClock, 1000);
+    loadRealtime();
+    loadYear();
+    setInterval(loadRealtime, REFRESH_MS);
+    setInterval(loadYear, REFRESH_MS * 5);
+    armCursor();
+
+    // Registrazione Service Worker per offline
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(e => console.error('SW', e));
+    }
+
+    // Loop infinito: precarica media, poi primo avvio dopo 2s,
+    // video -> pausa 5 min -> foto -> pausa 5 min ...
+    preloadMedia();
+    setTimeout(showOverlay, 2000);
+    // Manuale: M attiva, Escape chiude (e rimette in pausa)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'm' || e.key === 'M') showOverlay();
+      if (e.key === 'Escape') hideOverlay();
+    });
+    $('overlay-trigger').addEventListener('click', showOverlay);
+    if (KIOSK_PHOTOS.length === 0 && !KIOSK_VIDEO) $('overlay-trigger').style.display = 'none';
+  </script>
+</body>
+</html>

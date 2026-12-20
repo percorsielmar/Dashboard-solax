@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Impianto Fotovoltaico - Dashboard Energetica</title>
+  <script>
+    (function(){ var t = localStorage.getItem('theme') || 'light'; document.documentElement.classList.add(t === 'dark' ? 'dark' : 'light'); })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            solar: { 50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' },
+            energy: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+    .glass-solid { background: rgba(255,255,255,0.08); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.12); }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.5; } }
+    .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
+    .card-glow:hover { box-shadow: 0 0 30px rgba(251, 191, 36, 0.1); }
+    .tab-active { background: rgba(251,191,36,0.15); color: #fbbf24; border-color: #fbbf24; }
+    .tab-btn { transition: all 0.2s; }
+    .tab-btn:hover { background: rgba(255,255,255,0.05); }
+    .icon-sun { display: none; }
+    html.dark .icon-sun { display: block; } html.dark .icon-moon { display: none; }
+    /* ---- Tema chiaro (default) ---- */
+    html.light body.gradient-bg { background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%); color: #0f172a; }
+    html.light .glass { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,0.06); backdrop-filter: none; }
+    html.light .glass-solid { background: #ffffff; border: 1px solid #e2e8f0; }
+    html.light .card-glow:hover { box-shadow: 0 4px 20px rgba(217,119,6,0.12); }
+    html.light .tab-active { background: rgba(245,158,11,0.12); color: #b45309; border-color: #f59e0b; }
+    html.light .tab-btn:hover { background: rgba(15,23,42,0.05); }
+    html.light .text-white { color: #0f172a; }
+    html.light .text-gray-200 { color: #1e293b; }
+    html.light .text-gray-300 { color: #334155; }
+    html.light .text-gray-400 { color: #475569; }
+    html.light .text-gray-500 { color: #64748b; }
+    html.light .text-gray-600 { color: #94a3b8; }
+    html.light .border-white\/10, html.light .border-white\/5 { border-color: #e2e8f0; }
+    html.light .bg-white\/5 { background-color: #f1f5f9; }
+    html.light .hover\:bg-white\/10:hover { background-color: #e2e8f0; }
+    html.light .text-solar-400 { color: #d97706; }
+    html.light .text-energy-400 { color: #059669; }
+    html.light .text-energy-300 { color: #047857; }
+    html.light .text-red-400 { color: #dc2626; }
+    html.light .text-red-300 { color: #b91c1c; }
+    html.light .text-green-400 { color: #16a34a; }
+    html.light .text-green-300 { color: #15803d; }
+    html.light .text-blue-400 { color: #2563eb; }
+    html.light .text-cyan-400 { color: #0891b2; }
+    html.light .text-cyan-300 { color: #0e7490; }
+    html.light .text-purple-400 { color: #7c3aed; }
+    html.light .text-yellow-300 { color: #a16207; }
+    html.light select option { background: #ffffff; color: #0f172a; }
+    html.dark select option { background: #1e293b; color: #e5e7eb; }
+    html.light input[type="date"], html.light input[type="month"] { color-scheme: light; }
+    html.dark input[type="date"], html.dark input[type="month"] { color-scheme: dark; }
+  </style>
+</head>
+<body class="gradient-bg min-h-screen font-sans text-white">
+  
+  <!-- Header -->
+  <header class="border-b border-white/10 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-solar-500 rounded-lg flex items-center justify-center">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold" id="plant-name">Impianto Fotovoltaico</h1>
+          <p class="text-xs text-gray-400"><span id="plant-kwp">--</span> kWp - Monitoraggio Energetico</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 flex-wrap">
+        <!-- Filtro Inverter -->
+        <select id="inverter-filter" onchange="onFilterChange()" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 focus:outline-none focus:border-solar-400">
+          <option value="">Tutti gli Inverter</option>
+        </select>
+        <div id="status-indicator" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
+          <div class="w-2 h-2 rounded-full bg-gray-500" id="status-dot"></div>
+          <span class="text-xs text-gray-400" id="status-text">Connessione...</span>
+        </div>
+        <span class="text-xs text-gray-500" id="last-update">--</span>
+        <button id="theme-toggle" onclick="toggleTheme()" title="Cambia tema chiaro/scuro" class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 transition">
+          <svg class="w-3.5 h-3.5 icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          <svg class="w-3.5 h-3.5 icon-sun" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <span id="theme-label">Scuro</span>
+        </button>
+        <a href="/kiosk" target="_blank" rel="noopener" title="Display pubblico a schermo intero (TV/Kiosk)" class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-energy-500/15 border border-energy-500/40 text-energy-300 hover:bg-energy-500/25 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25"/></svg>
+          Kiosk
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tab Navigation -->
+  <nav class="border-b border-white/10 px-6">
+    <div class="max-w-7xl mx-auto flex gap-1 py-2">
+      <button class="tab-btn text-xs px-4 py-2 rounded-lg border border-transparent text-gray-400 font-medium" onclick="switchTab('realtime')" data-tab="realtime">Real-Time</button>
+      <button class="tab-btn tab-active text-xs px-4 py-2 rounded-lg border border-transparent font-medium" onclick="switchTab('day')" data-tab="day">Giorno</button>
+      <button class="tab-btn text-xs px-4 py-2 rounded-lg border border-transparent text-gray-400 font-medium" onclick="switchTab('month')" data-tab="month">Mese</button>
+      <button class="tab-btn text-xs px-4 py-2 rounded-lg border border-transparent text-gray-400 font-medium" onclick="switchTab('year')" data-tab="year">Anno</button>
+      <span class="tab-disabled text-xs px-4 py-2 rounded-lg border border-transparent text-gray-600 font-medium cursor-not-allowed select-none" aria-disabled="true" title="Disponibile prossimamente">Analisi PVGIS</span>
+      <button class="tab-btn text-xs px-4 py-2 rounded-lg border border-transparent text-gray-400 font-medium" onclick="switchTab('costi')" data-tab="costi">Costi &amp; Bolletta</button>
+      <button class="tab-btn text-xs px-4 py-2 rounded-lg border border-transparent text-gray-400 font-medium" onclick="switchTab('export')" data-tab="export">Esporta CSV</button>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-6 py-6">
+
+    <!-- ========== TAB: REAL-TIME ========== -->
+    <div id="tab-realtime" class="hidden">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="glass rounded-2xl p-5 card-glow">
+          <span class="text-xs text-gray-400 uppercase tracking-wide">Potenza Totale</span>
+          <div class="flex items-baseline gap-1 mt-2">
+            <span class="text-3xl font-bold text-solar-400" id="kpi-power">--</span>
+            <span class="text-sm text-gray-400">kW</span>
+          </div>
+          <div class="mt-2 h-1.5 bg-white/5 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-solar-500 to-solar-300 rounded-full transition-all duration-1000" id="power-bar" style="width:0%"></div>
+          </div>
+          <span class="text-xs text-gray-500 mt-1 block" id="power-percent">0%</span>
+        </div>
+        <div class="glass rounded-2xl p-5 card-glow">
+          <span class="text-xs text-gray-400 uppercase tracking-wide">Produzione Oggi</span>
+          <div class="flex items-baseline gap-1 mt-2">
+            <span class="text-3xl font-bold text-energy-400" id="kpi-today">--</span>
+            <span class="text-sm text-gray-400">kWh</span>
+          </div>
+          <p class="text-xs text-gray-500 mt-2" id="today-equivalent">--</p>
+        </div>
+        <div class="glass rounded-2xl p-5 card-glow">
+          <span class="text-xs text-gray-400 uppercase tracking-wide">Produzione Totale</span>
+          <div class="flex items-baseline gap-1 mt-2">
+            <span class="text-3xl font-bold text-blue-400" id="kpi-total">--</span>
+            <span class="text-sm text-gray-400">MWh</span>
+          </div>
+          <p class="text-xs text-gray-500 mt-2" id="co2-saved">--</p>
+        </div>
+        <div class="glass rounded-2xl p-5 card-glow">
+          <span class="text-xs text-gray-400 uppercase tracking-wide">Inverter Attivi</span>
+          <div class="flex items-baseline gap-1 mt-2">
+            <span class="text-3xl font-bold text-purple-400" id="kpi-active">--</span>
+            <span class="text-sm text-gray-400">/ <span id="kpi-total-inv">6</span></span>
+          </div>
+          <p class="text-xs text-gray-500 mt-2" id="inverter-summary">--</p>
+        </div>
+      </div>
+
+      <!-- Rete / Batteria -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="glass rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"/></svg>
+            <span class="text-xs text-gray-400">Immissione in Rete</span>
+          </div>
+          <p class="text-2xl font-bold text-green-400" id="feed-in-power">-- kW</p>
+          <p class="text-xs text-gray-500">Oggi: <span id="feed-in-today">--</span> kWh | Totale: <span id="feed-in-energy">--</span> kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"/></svg>
+            <span class="text-xs text-gray-400">Prelievo da Rete</span>
+          </div>
+          <p class="text-2xl font-bold text-red-400" id="grid-power">-- kW</p>
+          <p class="text-xs text-gray-500">Oggi: <span id="grid-import-today">--</span> kWh | Totale: <span id="consume-energy">--</span> MWh</p>
+          <p class="text-[10px] text-gray-600 mt-0.5" id="grid-time">--</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            <span class="text-xs text-gray-400">Batteria (Hybrid)</span>
+          </div>
+          <p class="text-2xl font-bold text-cyan-400" id="bat-info">-- %</p>
+          <p class="text-xs text-gray-500" id="bat-power">--</p>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="glass rounded-2xl p-5">
+          <h3 class="text-sm font-semibold text-gray-300 mb-3">Potenza per Inverter (kW)</h3>
+          <div class="h-64"><canvas id="inverter-bar-chart"></canvas></div>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <h3 class="text-sm font-semibold text-gray-300 mb-3">Produzione Oggi per Inverter (kWh)</h3>
+          <div class="h-64"><canvas id="yield-bar-chart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Andamento Potenza + Inverter Cards -->
+      <div class="glass rounded-2xl p-5 mb-6">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Andamento Potenza Totale</h3>
+        <div class="h-56"><canvas id="power-chart"></canvas></div>
+      </div>
+      <div class="mb-6">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Dettaglio Inverter</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="inverter-cards"></div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: GIORNO ========== -->
+    <div id="tab-day">
+      <div class="flex items-center gap-3 mb-6 flex-wrap">
+        <button onclick="navigateDay(-1)" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 text-sm">&larr;</button>
+        <input type="date" id="day-picker" onchange="loadDayData()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 text-sm focus:outline-none focus:border-solar-400">
+        <button onclick="navigateDay(1)" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 text-sm">&rarr;</button>
+        <span class="text-xs text-gray-500" id="day-info">--</span>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Produzione Giorno</span>
+          <p class="text-2xl font-bold text-energy-400 mt-1" id="day-yield">-- kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Picco Potenza</span>
+          <p class="text-2xl font-bold text-solar-400 mt-1" id="day-peak">-- kW</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Ore Equivalenti</span>
+          <p class="text-2xl font-bold text-blue-400 mt-1" id="day-hours">--</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Campionamenti</span>
+          <p class="text-2xl font-bold text-purple-400 mt-1" id="day-samples">--</p>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-5 mb-6">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Curva di Potenza</h3>
+        <div class="h-72"><canvas id="day-power-chart"></canvas></div>
+      </div>
+      <div class="glass rounded-2xl p-5">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Produzione Cumulata</h3>
+        <div class="h-72"><canvas id="day-yield-chart"></canvas></div>
+      </div>
+
+      <!-- Confronto Produzione / Prelievo -->
+      <div class="mt-8 mb-3 flex items-baseline gap-3 flex-wrap">
+        <h2 class="text-base font-semibold text-gray-200">Produzione vs Prelievo da Rete</h2>
+        <span class="text-xs text-gray-500" id="gc-info">--</span>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Produzione FV</span>
+          <p class="text-2xl font-bold text-solar-400 mt-1" id="gc-prod">-- kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Prelievo da Rete</span>
+          <p class="text-2xl font-bold text-red-400 mt-1" id="gc-import">-- kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Immissione in Rete</span>
+          <p class="text-2xl font-bold text-green-400 mt-1" id="gc-feedin">-- kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Consumo Stabilimento</span>
+          <p class="text-2xl font-bold text-blue-400 mt-1" id="gc-cons">-- kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Copertura da FV</span>
+          <p class="text-2xl font-bold text-purple-400 mt-1" id="gc-self">-- %</p>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-5 mb-6">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Potenza istantanea: Produzione vs Prelievo (campioni ogni 5 min)</h3>
+        <div class="h-72"><canvas id="gc-power-chart"></canvas></div>
+      </div>
+      <div class="glass rounded-2xl p-5 mb-6">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Energia per ora (kWh)</h3>
+        <div class="h-72"><canvas id="gc-hourly-chart"></canvas></div>
+      </div>
+      <div class="glass rounded-2xl p-5 overflow-x-auto">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Dettaglio orario</h3>
+        <table class="w-full text-sm">
+          <thead><tr class="text-xs text-gray-400 border-b border-white/10">
+            <th class="text-left py-2 pr-3">Ora</th>
+            <th class="text-right py-2 px-3">Produzione kWh</th>
+            <th class="text-right py-2 px-3">Prelievo kWh</th>
+            <th class="text-right py-2 px-3">Immissione kWh</th>
+            <th class="text-right py-2 px-3">Consumo kWh</th>
+            <th class="text-right py-2 pl-3">Copertura FV</th>
+          </tr></thead>
+          <tbody id="gc-table" class="text-gray-300"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== TAB: MESE ========== -->
+    <div id="tab-month" class="hidden">
+      <div class="flex items-center gap-3 mb-6 flex-wrap">
+        <button onclick="navigateMonth(-1)" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 text-sm">&larr;</button>
+        <select id="month-picker-m" onchange="loadMonthData()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 text-sm focus:outline-none">
+          <option value="1">Gennaio</option><option value="2">Febbraio</option><option value="3">Marzo</option>
+          <option value="4">Aprile</option><option value="5">Maggio</option><option value="6">Giugno</option>
+          <option value="7">Luglio</option><option value="8">Agosto</option><option value="9">Settembre</option>
+          <option value="10">Ottobre</option><option value="11">Novembre</option><option value="12">Dicembre</option>
+        </select>
+        <select id="month-picker-y" onchange="loadMonthData()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 text-sm focus:outline-none"></select>
+        <button onclick="navigateMonth(1)" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 text-sm">&rarr;</button>
+        <span class="text-xs text-gray-500" id="month-info">--</span>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Produzione Mese</span>
+          <p class="text-2xl font-bold text-energy-400 mt-1" id="month-yield">-- kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Media Giornaliera</span>
+          <p class="text-2xl font-bold text-solar-400 mt-1" id="month-avg">-- kWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Giorni con Dati</span>
+          <p class="text-2xl font-bold text-blue-400 mt-1" id="month-days">--</p>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-5">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Produzione Giornaliera (kWh)</h3>
+        <div class="h-80"><canvas id="month-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: ANNO ========== -->
+    <div id="tab-year" class="hidden">
+      <div class="flex items-center gap-3 mb-6 flex-wrap">
+        <button onclick="navigateYear(-1)" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 text-sm">&larr;</button>
+        <select id="year-picker" onchange="loadYearData()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 text-sm focus:outline-none"></select>
+        <button onclick="navigateYear(1)" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 text-sm">&rarr;</button>
+        <span class="text-xs text-gray-500" id="year-info">--</span>
+      </div>
+      <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Produzione Anno</span>
+          <p class="text-2xl font-bold text-energy-400 mt-1" id="year-yield">-- MWh</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Media Mensile</span>
+          <p class="text-2xl font-bold text-solar-400 mt-1" id="year-avg">-- MWh</p>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-5">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Produzione Mensile (kWh)</h3>
+        <div class="h-80"><canvas id="year-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: COSTI & BOLLETTA ========== -->
+    <div id="tab-costi" class="hidden">
+      <!-- Form inserimento bolletta -->
+      <div class="glass rounded-2xl p-6 mb-6">
+        <h3 class="text-md font-bold text-solar-400 mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+          Inserisci Bolletta
+        </h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Mese/Anno di riferimento</label>
+            <input type="month" id="bill-month" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">kWh Prelevati (bolletta)</label>
+            <input type="number" min="0" step="0.1" id="bill-kwh" placeholder="es. 62000" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Spesa Totale Bolletta (€)</label>
+            <input type="number" min="0" step="0.01" id="bill-spesa" placeholder="es. 15500" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">€/kWh rete manuale <span class="text-gray-600">(opz.)</span></label>
+            <input type="number" min="0" step="0.0001" id="bill-costo" placeholder="auto: spesa/kWh" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">N° Fattura <span class="text-gray-600">(opz.)</span></label>
+            <input type="text" id="bill-fattura" placeholder="es. 2026/151323" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Data Emissione <span class="text-gray-600">(opz.)</span></label>
+            <input type="date" id="bill-emissione" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Scadenza <span class="text-gray-600">(opz.)</span></label>
+            <input type="date" id="bill-scadenza" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div class="flex items-end">
+            <select id="bill-stato" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+              <option value="">Stato pagamento…</option>
+              <option>In attesa</option>
+              <option>Pagata</option>
+              <option>Scaduto</option>
+              <option>Da verificare</option>
+              <option>Residuo</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 mt-3">
+          <button onclick="saveBill()" class="px-6 py-2 rounded-lg bg-solar-500 hover:bg-solar-600 text-white font-semibold text-sm transition-colors">Salva Bolletta</button>
+          <p class="text-xs text-gray-500" id="bill-status">Il costo unitario di rete viene calcolato come Spesa/kWh se non indicato.</p>
+        </div>
+        <!-- Bollette salvate -->
+        <div id="bill-list" class="mt-4 space-y-1"></div>
+      </div>
+
+      <!-- KPI del mese selezionato -->
+      <div class="flex items-center gap-3 mb-4">
+        <label class="text-xs text-gray-400">Mese analizzato:</label>
+        <input type="month" id="costi-month" onchange="loadCosti()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Consumo Totale Reale</span>
+          <p class="text-2xl font-bold text-blue-400 mt-1" id="costi-consumo">-- kWh</p>
+          <p class="text-xs text-gray-500" id="costi-consumo-detail">--</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Quota Autoconsumo</span>
+          <p class="text-2xl font-bold text-energy-400 mt-1" id="costi-quota">-- %</p>
+          <p class="text-xs text-gray-500" id="costi-quota-detail">--</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Costo Reale Medio kWh</span>
+          <p class="text-2xl font-bold text-solar-400 mt-1" id="costi-medio">-- €/kWh</p>
+          <p class="text-xs text-gray-500" id="costi-medio-detail">--</p>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <span class="text-xs text-gray-400">Risparmio Generato FV</span>
+          <p class="text-2xl font-bold text-green-400 mt-1" id="costi-risparmio">-- €</p>
+          <p class="text-xs text-gray-500" id="costi-risparmio-detail">--</p>
+        </div>
+      </div>
+
+      <!-- Grafici -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="glass rounded-2xl p-5">
+          <h3 class="text-sm font-semibold text-gray-300 mb-3">Composizione Consumo (mese selezionato)</h3>
+          <div class="h-72"><canvas id="costi-donut"></canvas></div>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <h3 class="text-sm font-semibold text-gray-300 mb-3">Risparmio FV Mensile (€)</h3>
+          <div class="h-72"><canvas id="costi-bar"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Tabella riepilogo annuale -->
+      <div class="glass rounded-2xl p-5">
+        <h3 class="text-sm font-semibold text-gray-300 mb-3">Riepilogo <span id="costi-year-label"></span></h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-gray-300">
+            <thead>
+              <tr class="text-gray-500 border-b border-white/10">
+                <th class="text-left py-2 pr-3">Mese</th>
+                <th class="text-right py-2 px-2">Prod. FV (kWh)</th>
+                <th class="text-right py-2 px-2">Feed-in</th>
+                <th class="text-right py-2 px-2">Autoconsumo</th>
+                <th class="text-right py-2 px-2">kWh Bolletta</th>
+                <th class="text-right py-2 px-2">Consumo Reale</th>
+                <th class="text-right py-2 px-2">Quota Auto %</th>
+                <th class="text-right py-2 px-2">Spesa €</th>
+                <th class="text-right py-2 px-2">€/kWh rete</th>
+                <th class="text-right py-2 px-2">Risparmio €</th>
+                <th class="py-2"></th>
+              </tr>
+            </thead>
+            <tbody id="costi-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: EXPORT CSV ========== -->
+    <div id="tab-export" class="hidden">
+      <div class="glass rounded-2xl p-6 max-w-2xl">
+        <h2 class="text-lg font-bold mb-1">Esporta Dati di Produzione</h2>
+        <p class="text-xs text-gray-400 mb-6">Scarica un file CSV con i dati raccolti, filtrati per periodo e inverter.</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Data Inizio</label>
+            <input type="date" id="csv-from" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Data Fine</label>
+            <input type="date" id="csv-to" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none focus:border-solar-400">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Inverter</label>
+            <select id="csv-inverter" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none">
+              <option value="">Tutti (Globale Impianto)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Formato</label>
+            <select id="csv-mode" class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-200 text-sm focus:outline-none">
+              <option value="detail">Dettaglio (ogni campionamento)</option>
+              <option value="daily">Riepilogo Giornaliero</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Quick period buttons -->
+        <div class="flex flex-wrap gap-2 mb-6">
+          <span class="text-xs text-gray-500 self-center mr-1">Periodo rapido:</span>
+          <button onclick="setCsvPeriod('today')" class="text-xs px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10">Oggi</button>
+          <button onclick="setCsvPeriod('week')" class="text-xs px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10">Ultimi 7 gg</button>
+          <button onclick="setCsvPeriod('month')" class="text-xs px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10">Ultimo mese</button>
+          <button onclick="setCsvPeriod('year')" class="text-xs px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10">Ultimo anno</button>
+          <button onclick="setCsvPeriod('all')" class="text-xs px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10">Tutti i dati</button>
+        </div>
+
+        <button onclick="downloadCSV()" class="w-full py-3 rounded-xl bg-solar-500 hover:bg-solar-600 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Scarica CSV
+        </button>
+
+        <p class="text-xs text-gray-500 mt-4" id="csv-status">Seleziona un periodo e clicca per scaricare.</p>
+
+        <!-- Info box -->
+        <div class="mt-6 p-4 rounded-xl bg-white/5 border border-white/10">
+          <h4 class="text-xs font-semibold text-gray-300 mb-2">Formati disponibili</h4>
+          <ul class="text-xs text-gray-400 space-y-1">
+            <li><strong>Dettaglio:</strong> Una riga per ogni campionamento (ogni 5 min). Include potenza, produzione, rete, DC, batteria.</li>
+            <li><strong>Riepilogo Giornaliero:</strong> Una riga per giorno con produzione totale e picco di potenza.</li>
+            <li><strong>Globale:</strong> Dati aggregati di tutto l'impianto + sezione dettaglio per inverter.</li>
+            <li><strong>Singolo Inverter:</strong> Tutti i parametri del singolo inverter selezionato.</li>
+          </ul>
+          <p class="text-xs text-gray-500 mt-2">Il CSV usa il separatore <code>;</code> (compatibile con Excel italiano).</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
