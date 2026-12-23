@@ -97,8 +97,12 @@ function switchTab(tab) {
     b.classList.remove('tab-active');
     b.classList.add('text-gray-400');
   });
-  document.querySelector(`[data-tab="${tab}"]`).classList.add('tab-active');
-  document.querySelector(`[data-tab="${tab}"]`).classList.remove('text-gray-400');
+  const activeBtn = document.querySelector(`[data-tab="${tab}"]`);
+  if (activeBtn) {
+    activeBtn.classList.add('tab-active');
+    activeBtn.classList.remove('text-gray-400');
+    activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
 
   VALID_TABS.forEach(t => {
     document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
@@ -130,7 +134,7 @@ async function fetchRealtime() {
     if (data.success && Array.isArray(data.result)) {
       updateRealtime(data.result, data.gridSummary);
       populateInverterFilter(data.result);
-      if (currentTab === 'day' && document.getElementById('day-picker').value === localToday()) loadGridCompare();
+      if (currentTab === 'day' && document.getElementById('day-picker').value === localToday()) loadDayData();
       if (data.cached === true || data.stale === true) {
         const tsStr = data.cachedTs || data.dataTs;
         const tsLabel = tsStr ? new Date(tsStr).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '?';
@@ -453,10 +457,10 @@ function renderBillList(bollette) {
     const tipo = b.tipoDato === 'interpolato' ? '<span class="px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300">stimato</span>' : '';
     const sosp = (b.extra && b.extra.sospeso) ? `<span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">scaduto €${fmtEur(b.extra.sospeso)}</span>` : '';
     const extraInfo = [b.extra && b.extra.penaleReattiva ? `pen.reattiva €${b.extra.penaleReattiva}` : '', b.potenzaMaxKw ? `picco ${b.potenzaMaxKw}kW` : ''].filter(Boolean).join(' · ');
-    return `<div class="flex items-center justify-between text-xs px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
-      <span class="text-gray-300 font-medium">${m} ${tipo}</span>
-      <span class="text-gray-400">${fmtKwh(b.kwhPrelevati)} kWh${fasce} · €${fmtEur(b.spesaTotale)} · ${cu} ${fatt} ${stato} ${extraInfo} ${sosp}</span>
-      <button onclick="deleteBill('${m}')" class="text-red-400 hover:text-red-300 ml-3" title="Elimina">✕</button>
+    return `<div class="flex flex-wrap items-center justify-between gap-2 text-xs px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+      <span class="text-gray-300 font-medium shrink-0">${m} ${tipo}</span>
+      <span class="text-gray-400 flex-1 min-w-[200px]">${fmtKwh(b.kwhPrelevati)} kWh${fasce} · €${fmtEur(b.spesaTotale)} · ${cu} ${fatt} ${stato} ${extraInfo} ${sosp}</span>
+      <button onclick="deleteBill('${m}')" class="text-red-400 hover:text-red-300 ml-auto sm:ml-3 px-1" title="Elimina">✕</button>
     </div>`;
   }).join('');
 }
@@ -645,7 +649,7 @@ function renderInverterCards(inverters) {
     }
     let dc='';
     if(inv.powerdc1!==null||inv.powerdc2!==null){
-      dc=`<div class="mt-2 flex gap-2"><span class="text-xs px-2 py-0.5 bg-white/5 rounded text-gray-400">DC1: ${parseFloat(inv.powerdc1)||0}W</span><span class="text-xs px-2 py-0.5 bg-white/5 rounded text-gray-400">DC2: ${parseFloat(inv.powerdc2)||0}W</span></div>`;
+      dc=`<div class="mt-2 flex flex-wrap gap-2"><span class="text-xs px-2 py-0.5 bg-white/5 rounded text-gray-400">DC1: ${parseFloat(inv.powerdc1)||0}W</span><span class="text-xs px-2 py-0.5 bg-white/5 rounded text-gray-400">DC2: ${parseFloat(inv.powerdc2)||0}W</span></div>`;
     }
     return `<div class="glass rounded-2xl p-5 card-glow"><div class="flex items-center justify-between mb-3"><div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full" style="background:${col}"></div><span class="text-sm font-semibold">${lbl}</span></div><span class="text-xs px-2 py-0.5 rounded-full ${on?'bg-green-500/20 text-green-400':'bg-red-500/20 text-red-400'}">${on?'Attivo':'Fermo'}</span></div><div class="flex items-baseline gap-1 mb-2"><span class="text-2xl font-bold" style="color:${col}">${p.toFixed(1)}</span><span class="text-xs text-gray-400">kW</span></div><div class="grid grid-cols-2 gap-2 text-xs"><div><span class="text-gray-500">Oggi</span><p class="font-medium text-gray-300">${yt.toFixed(1)} kWh</p></div><div><span class="text-gray-500">Totale</span><p class="font-medium text-gray-300">${ytot.toFixed(1)} MWh</p></div></div><p class="text-xs text-gray-600 mt-2">SN: ${sn}</p><p class="text-xs text-gray-600">Agg: ${inv.uploadTime||'--'}</p>${dc}${bat}</div>`;
   }).join('');
